@@ -13,28 +13,40 @@ public sealed class PaymentService(IPaymentRepository repository, IPaymentGatewa
         await repository.AddAsync(payment, cancellationToken);
         await repository.SaveChangesAsync(cancellationToken);
 
+        GatewayPaymentResult gatewayResult;
         try
         {
-            var gatewayResult = await gateway.CreatePaymentAsync(
+            gatewayResult = await gateway.CreatePaymentAsync(
                 new GatewayCreatePayment(payment.Amount, payment.Currency, payment.Reference,
                     ToGatewayMethod(payment.Method), payment.Description), cancellationToken);
-
-            payment.ApplyGatewayResult(gatewayResult.Id, gatewayResult.Status, gatewayResult.PixCode);
-            await repository.SaveChangesAsync(cancellationToken);
         }
         catch (PaymentGatewayException ex)
         {
             payment.MarkIntegrationFailure(ex.Message);
-            await repository.SaveChangesAsync(cancellationToken);
+            await repository.SaveChangesAsync(CancellationToken.None);
             throw;
         }
         catch (HttpRequestException)
         {
             payment.MarkIntegrationFailure("Payment gateway is unavailable.");
-            await repository.SaveChangesAsync(cancellationToken);
+            await repository.SaveChangesAsync(CancellationToken.None);
             throw new PaymentGatewayException("Payment gateway is unavailable.");
         }
+        catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
+        {
+            payment.MarkIntegrationFailure("Payment gateway request timed out.");
+            await repository.SaveChangesAsync(CancellationToken.None);
+            throw new PaymentGatewayException("Payment gateway request timed out.");
+        }
+        catch (OperationCanceledException)
+        {
+            payment.MarkIntegrationFailure("Payment request was cancelled by the client.");
+            await repository.SaveChangesAsync(CancellationToken.None);
+            throw;
+        }
 
+        payment.ApplyGatewayResult(gatewayResult.Id, gatewayResult.Status, gatewayResult.PixCode, gatewayResult.Simulated);
+        await repository.SaveChangesAsync(CancellationToken.None);
         return Map(payment);
     }
 
@@ -60,5 +72,5 @@ public sealed class PaymentService(IPaymentRepository repository, IPaymentGatewa
 
     private static PaymentResponse Map(Payment p) => new(
         p.Id, p.Reference, p.Amount, p.Currency, p.Method.ToString(), p.Status.ToString(),
-        p.GatewayPaymentId, p.PixCode, p.FailureReason, p.CreatedAt, p.UpdatedAt);
+        p.GatewayPaymentId, p.PixCode, p.FailureReason, p.CreatedAt, p.UpdatedAt, p.Simulated);
 }

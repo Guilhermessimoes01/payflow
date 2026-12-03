@@ -16,8 +16,17 @@ public sealed class PaymentRepository(PaymentDbContext db) : IPaymentRepository
         string? status, int page, int pageSize, CancellationToken ct)
     {
         var query = db.Payments.AsNoTracking().AsQueryable();
-        if (!string.IsNullOrWhiteSpace(status) && Enum.TryParse<PaymentStatus>(status, true, out var parsed))
+        if (!string.IsNullOrWhiteSpace(status))
+        {
+            if (int.TryParse(status, out _)
+                || !Enum.TryParse<PaymentStatus>(status, true, out var parsed)
+                || !Enum.IsDefined(parsed))
+            {
+                throw new ArgumentException("Payment status is invalid.", nameof(status));
+            }
+
             query = query.Where(x => x.Status == parsed);
+        }
 
         var total = await query.CountAsync(ct);
         var items = await query.OrderByDescending(x => x.CreatedAt)

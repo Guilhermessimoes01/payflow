@@ -16,12 +16,14 @@ public sealed class Payment
     public PaymentStatus Status { get; private set; }
     public string? PixCode { get; private set; }
     public string? FailureReason { get; private set; }
+    public bool Simulated { get; private set; }
     public DateTimeOffset CreatedAt { get; private set; }
     public DateTimeOffset UpdatedAt { get; private set; }
 
     public static Payment Create(string customerName, string customerEmail, decimal amount,
         PaymentMethod method, string description)
     {
+        if (!Enum.IsDefined(method)) throw new ArgumentOutOfRangeException(nameof(method), "Payment method is invalid.");
         if (string.IsNullOrWhiteSpace(customerName)) throw new ArgumentException("Customer name is required.");
         if (string.IsNullOrWhiteSpace(customerEmail)) throw new ArgumentException("Customer email is required.");
         if (amount <= 0) throw new ArgumentOutOfRangeException(nameof(amount), "Amount must be greater than zero.");
@@ -44,10 +46,11 @@ public sealed class Payment
         };
     }
 
-    public void ApplyGatewayResult(string gatewayPaymentId, string status, string? pixCode)
+    public void ApplyGatewayResult(string gatewayPaymentId, string status, string? pixCode, bool simulated)
     {
         GatewayPaymentId = gatewayPaymentId;
         PixCode = pixCode;
+        Simulated = simulated;
         Status = status?.ToLowerInvariant() switch
         {
             "approved" => PaymentStatus.Approved,

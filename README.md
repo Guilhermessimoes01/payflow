@@ -1,84 +1,94 @@
 # PayFlow API
 
-API REST para criação e consulta de pagamentos, construída em ASP.NET Core, com persistência local em PostgreSQL e integração com o gateway Juntos Se Faz em ambiente staging.
+API REST para criar e consultar pagamentos de uma loja demonstrativa. A aplicação persiste as transações localmente em PostgreSQL e integra a criação com o ambiente de testes do gateway Juntos Se Faz.
 
-> **Importante:** o gateway de staging simula as operações e não persiste transações. O PayFlow mantém seu próprio histórico no PostgreSQL. Os códigos Pix retornados são demonstrativos e não podem ser pagos.
+> **Sandbox:** o gateway simula as operações, não persiste transações e não movimenta dinheiro real. O código Pix retornado é demonstrativo e não pode ser pago.
 
-## Stack
+## Tecnologias
 
-- .NET 10 / ASP.NET Core Web API
-- Controllers para a camada HTTP (MVC)
-- DDD pragmático + separação em Domain, Application, Infrastructure e API
-- PostgreSQL + Entity Framework Core
+- .NET 10 e ASP.NET Core Web API
+- Controllers e Swagger/OpenAPI
+- PostgreSQL, Entity Framework Core e migrations
 - HttpClient para integração com Juntos Se Faz
-- Swagger / OpenAPI
 - Docker Compose
+- xUnit para testes automatizados
 
 ## Arquitetura
 
-```text
-src/
-  PayFlow.Domain/          # Entidades, enums e regras de domínio
-  PayFlow.Application/     # Casos de uso, contratos e abstrações
-  PayFlow.Infrastructure/  # EF Core, repositórios e gateway externo
-  PayFlow.Api/             # Controllers, Swagger e composição da aplicação
-```
+O projeto mantém separação por responsabilidades:
 
-O controller não contém regras de negócio. O fluxo de criação é orquestrado pelo serviço de aplicação. A transação é persistida localmente como pendente antes da chamada externa; em caso de falha de integração, o registro é atualizado para Failed, preservando o histórico da tentativa.
+- `PayFlow.Domain`: entidade `Payment`, métodos, estados e regras de domínio.
+- `PayFlow.Application`: contratos, abstrações e orquestração do caso de uso de pagamentos.
+- `PayFlow.Infrastructure`: repositório PostgreSQL, configuração do EF Core e cliente do gateway.
+- `PayFlow.Api`: controllers, validação HTTP, Swagger e composição da aplicação.
+
+O pagamento é gravado localmente como `Pending` antes da chamada ao gateway. Uma falha de integração é persistida como `Failed`; uma resposta válida do gateway atualiza o estado e a informação `Simulated`.
 
 ## Pré-requisitos
 
 - .NET 10 SDK
-- Docker Desktop (ou PostgreSQL 17 local)
-- Token de staging do Juntos Se Faz
+- Docker Desktop com Docker Compose, ou PostgreSQL 17
+- Credencial de staging do Juntos Se Faz para testar a integração
 
-## Configuração
+## Configuração local
 
-1. Copie `.env.example` para `.env` como referência.
-2. Configure `JUNTOSSEFAZ_TOKEN` no ambiente em que a API será executada. A aplicação lê `JuntosSeFaz:Token`, que pode ser sobrescrito pela variável `JuntosSeFaz__Token` (ou configure `JuntosSeFaz__Token` diretamente).
-3. Ajuste `ConnectionStrings__DefaultConnection` se necessário.
+Copie o arquivo `.env.example` para `.env` na raiz do repositório e use-o como referência para preencher a configuração local. O `.env` é carregado pela aplicação antes da configuração do ASP.NET Core. Variáveis já definidas no ambiente do processo têm precedência.
 
-PowerShell:
+O arquivo `.env` é local, está ignorado pelo Git e não deve ser enviado ao repositório. Não armazene credenciais em `appsettings.json`.
 
-```powershell
-$env:JuntosSeFaz__Token = "SEU_TOKEN_STAGING"
-```
+O campo opcional `JuntosSeFaz__TestStatus` do `.env.example` permite simular `pending`, `approved`, `declined` ou `failed` **somente quando a aplicação está em Development**. Em outros ambientes esse valor não é enviado ao gateway; o cliente da API não pode escolher o estado do pagamento.
 
-No Linux/macOS:
+## Banco de dados
+
+Inicie o PostgreSQL:
 
 ```bash
-export JuntosSeFaz__Token="SEU_TOKEN_STAGING"
+docker compose up -d postgres
 ```
 
-Não commite tokens ou credenciais.
+O Compose disponibiliza PostgreSQL na porta `5432` com banco e credenciais locais demonstrativos definidos em [docker-compose.yml](./docker-compose.yml). Para usar uma instância própria, ajuste a conexão no `.env`.
 
-## Executando
-
-Suba o PostgreSQL:
+Instale a ferramenta EF Core uma vez, se ainda não estiver disponível:
 
 ```bash
-docker compose up -d
+dotnet tool install --global dotnet-ef --version 10.0.0
 ```
 
-Restaure e execute a API:
+Aplique as migrations antes de iniciar a API:
+
+```bash
+dotnet ef database update --project src/PayFlow.Infrastructure --startup-project src/PayFlow.Api
+```
+
+A migration inicial cria o schema quando o banco está vazio. Ela também reconhece a tabela `payments` criada pela versão anterior com `EnsureCreated` e adiciona a coluna `Simulated`, preservando os registros locais existentes.
+
+Para criar uma migration após mudanças futuras no modelo:
+
+```bash
+dotnet ef migrations add NomeDaMigration --project src/PayFlow.Infrastructure --startup-project src/PayFlow.Api --output-dir Persistence/Migrations
+```
+
+## Executar a API
+
+Na raiz do repositório:
 
 ```bash
 dotnet restore
 dotnet run --project src/PayFlow.Api
 ```
 
-Swagger UI (Development): `http://localhost:5000/swagger`
+O perfil local inicia a aplicação em `http://localhost:5000` com ambiente `Development`.
 
-A aplicação cria o schema inicial automaticamente para facilitar a avaliação local. Em uma aplicação de produção, substitua `EnsureCreated` por migrations EF Core executadas como etapa de deploy.
+Swagger UI: <http://localhost:5000/swagger>
 
 ## Endpoints
 
 | Método | Rota | Descrição |
 |---|---|---|
-| POST | `/api/payments` | Cria pagamento no gateway e persiste o resultado |
-| GET | `/api/payments` | Lista pagamentos locais, com paginação e filtro por status |
-| GET | `/api/payments/{id}` | Consulta por ID interno (GUID) |
-| GET | `/api/payments/reference/{reference}` | Consulta por referência |
+| `POST` | `/api/payments` | Cria pagamento no gateway e salva o resultado localmente |
+| `GET` | `/api/payments` | Lista pagamentos com paginação e filtro opcional por status |
+| `GET` | `/api/payments/{id}` | Consulta pagamento pelo ID interno (GUID) |
+| `GET` | `/api/payments/reference/{reference}` | Consulta pagamento pela referência |
 
 ### Criar pagamento
 
@@ -89,67 +99,85 @@ Content-Type: application/json
 
 ```json
 {
-  "customerName": "João Silva",
-  "customerEmail": "joao@example.com",
+  "customerName": "Maria Silva",
+  "customerEmail": "maria@example.com",
   "amount": 149.90,
   "method": "Pix",
   "description": "Compra de produto digital"
 }
 ```
 
-Métodos aceitos: `Pix`, `CreditCard` e `DebitCard`.
+Métodos aceitos: `Pix`, `CreditCard` e `DebitCard`. O valor deve ser positivo; nome, e-mail e descrição são validados.
 
-O gateway recebe `amount`, `currency`, `reference`, `method` e `description`. A resposta inclui o identificador do gateway, status simulado e, para Pix, o código demonstrativo.
+Exemplo de resposta `201 Created`:
 
-### Listagem
+```json
+{
+  "id": "92c21af4-d842-47a3-bb65-ba4c01e26d4b",
+  "reference": "PF-b93737faacca4e0b89555f859c343d76",
+  "amount": 149.90,
+  "currency": "BRL",
+  "method": "Pix",
+  "status": "Pending",
+  "gatewayPaymentId": "payments_cfa6ecf10cd0c018",
+  "pixCode": "SIMULATED_PIX_NOT_PAYABLE_payments_cfa6ecf10cd0c018",
+  "failureReason": null,
+  "createdAt": "2026-12-03T14:17:11.6917335+00:00",
+  "updatedAt": "2026-12-03T14:17:12.5510459+00:00",
+  "simulated": true
+}
+```
+
+Os IDs e datas acima são exemplos. `simulated` informa que o gateway executou uma simulação; o código Pix não é pagável.
+
+### Listar pagamentos
 
 ```http
 GET /api/payments?page=1&pageSize=20&status=Pending
 ```
 
-Status aceitos para filtro: `Pending`, `Approved`, `Declined`, `Failed`.
+`page` começa em `1`; `pageSize` aceita valores de `1` a `100`. Filtros de status aceitos: `Pending`, `Approved`, `Declined` e `Failed`. Valores desconhecidos ou numéricos retornam `400 Bad Request`.
 
-## Status HTTP
+Exemplo de resposta `200 OK`:
 
-- `201 Created`: pagamento criado e processado pelo gateway.
-- `200 OK`: consulta/listagem.
-- `400 Bad Request`: payload inválido ou paginação inválida.
+```json
+{
+  "items": [],
+  "totalCount": 0
+}
+```
+
+### Consultar um pagamento
+
+```http
+GET /api/payments/92c21af4-d842-47a3-bb65-ba4c01e26d4b
+GET /api/payments/reference/PF-b93737faacca4e0b89555f859c343d76
+```
+
+## Respostas HTTP
+
+- `201 Created`: pagamento criado e resposta válida recebida do gateway. O status de negócio retornado pode ser `Pending`, `Approved`, `Declined` ou `Failed`.
+- `200 OK`: consulta ou listagem concluída.
+- `400 Bad Request`: dados, enum, filtro ou paginação inválidos.
 - `404 Not Found`: pagamento local não encontrado.
-- `502 Bad Gateway`: falha de integração com o gateway.
+- `502 Bad Gateway`: falha, timeout ou resposta inválida do gateway. A tentativa permanece registrada como `Failed`.
 
-## Integração de pagamento
+## Integração com Juntos Se Faz
 
-Base URL: `https://www.juntosefaz.com.br/gateway/api/v1/`
+A aplicação chama `POST /payments` em `https://www.juntosefaz.com.br/gateway/api/v1/` usando autenticação Bearer. O token é lido da configuração externa; o nome canônico da variável de ambiente é documentado no `.env.example`.
 
-A aplicação envia `POST /payments` com autenticação `Authorization: Bearer <token>`. A resposta do gateway é mapeada para o domínio e persistida localmente.
-
-A documentação do Sandbox informa que:
-- as chamadas são simuladas;
-- não há persistência de transações no gateway;
-- o token é obrigatório;
-- o gateway pode retornar `pending`, `approved`, `declined` ou `failed`;
-- para Pix, o código retornado é apenas demonstrativo.
-
-Documentação: https://www.juntosefaz.com.br/gateway/docs
+O sandbox retorna pagamentos simulados, incluindo o identificador do gateway, o estado e, para Pix, um código não pagável. O ambiente não mantém histórico: as consultas e filtros da PayFlow leem os registros armazenados no PostgreSQL local.
 
 ## Testes
 
-Execute os testes de domínio:
+Execute a suíte completa:
 
 ```bash
-dotnet test
+dotnet test PayFlow.sln
 ```
 
-Os testes cobrem criação válida, rejeição de valores inválidos e atualização do status a partir da resposta do gateway. Antes da entrega, também valide manualmente os cenários de integração no Swagger com um token de staging válido. Recomenda-se acrescentar testes de integração para o fluxo HTTP e falhas do gateway.
+Os testes cobrem regras de domínio, status e simulação, falhas e timeout do gateway, validação dos endpoints, filtros e paginação.
 
-## Uso de IA
+## Uso de inteligência artificial
 
-A IA foi utilizada como apoio à estruturação inicial do projeto, geração de código boilerplate, revisão da arquitetura e elaboração da documentação. O código deve ser revisado, executado e validado pelo candidato antes da entrega. O candidato deve compreender e conseguir explicar as decisões e os fluxos implementados.
-
-## Próximos aprimoramentos recomendados
-
-- Adicionar testes automatizados (domínio, serviço e integração HTTP).
-- Implementar idempotência no endpoint de criação.
-- Adicionar logs estruturados e correlation ID.
-- Criar migrations EF Core e substituir `EnsureCreated` no fluxo final.
-- Validar o status informado nos filtros e padronizar respostas de erro.
+Ferramentas de IA foram usadas como apoio à implementação, revisão e documentação. As alterações foram revisadas e validadas com build e testes automatizados; o fluxo de integração também foi testado no ambiente staging do gateway.

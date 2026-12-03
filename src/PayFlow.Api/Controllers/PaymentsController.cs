@@ -35,10 +35,15 @@ public sealed class PaymentsController(IPaymentService paymentService) : Control
         [FromQuery] string? status, [FromQuery] int page = 1, [FromQuery] int pageSize = 20,
         CancellationToken ct = default)
     {
-        if (page < 1 || pageSize is < 1 or > 100)
-            return BadRequest(new { message = "page must be >= 1 and pageSize must be between 1 and 100." });
+        if (page < 1 || pageSize is < 1 or > 100 || (long)(page - 1) * pageSize > int.MaxValue)
+            return BadRequest(new
+            {
+                message = "page must be >= 1, pageSize must be between 1 and 100, and the offset must be valid."
+            });
         if (!string.IsNullOrWhiteSpace(status)
-            && !Enum.TryParse<PaymentStatus>(status, ignoreCase: true, out _))
+            && (int.TryParse(status, out _)
+                || !Enum.TryParse<PaymentStatus>(status, ignoreCase: true, out var parsedStatus)
+                || !Enum.IsDefined(parsedStatus)))
         {
             return BadRequest(new
             {

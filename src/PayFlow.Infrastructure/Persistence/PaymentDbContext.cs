@@ -23,6 +23,7 @@ public sealed class PaymentDbContext(DbContextOptions<PaymentDbContext> options)
         payment.Property(x => x.FailureReason).HasMaxLength(500);
         payment.Property(x => x.Method).HasConversion<string>().HasMaxLength(30);
         payment.Property(x => x.Status).HasConversion<string>().HasMaxLength(30);
+        payment.Property(x => x.Simulated).HasDefaultValue(false).IsRequired();
         payment.HasIndex(x => x.CreatedAt);
     }
 }

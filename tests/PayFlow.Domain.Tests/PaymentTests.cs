@@ -33,10 +33,31 @@ public sealed class PaymentTests
         var payment = Payment.Create("Maria", "maria@example.com", 50m,
             PaymentMethod.Pix, "Pedido");
 
-        payment.ApplyGatewayResult("payments_test_123", "approved", "PIX-DEMO");
+        payment.ApplyGatewayResult("payments_test_123", "approved", "PIX-DEMO", simulated: true);
 
         Assert.Equal("payments_test_123", payment.GatewayPaymentId);
         Assert.Equal("PIX-DEMO", payment.PixCode);
         Assert.Equal(PaymentStatus.Approved, payment.Status);
+        Assert.True(payment.Simulated);
+    }
+
+    [Fact]
+    public void Create_WithUndefinedPaymentMethod_ShouldThrow()
+    {
+        Assert.Throws<ArgumentOutOfRangeException>(() =>
+            Payment.Create("Maria", "maria@example.com", 50m, (PaymentMethod)99, "Pedido"));
+    }
+
+    [Fact]
+    public void ApplyGatewayResult_WithFailedStatus_ShouldSetFailed()
+    {
+        var payment = Payment.Create("Maria", "maria@example.com", 50m,
+            PaymentMethod.Pix, "Pedido");
+
+        payment.ApplyGatewayResult("payments_test_123", "failed", null, simulated: true);
+
+        Assert.Equal(PaymentStatus.Failed, payment.Status);
+        Assert.Equal("Gateway returned failed status.", payment.FailureReason);
+        Assert.True(payment.Simulated);
     }
 }

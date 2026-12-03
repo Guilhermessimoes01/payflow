@@ -12,6 +12,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "PayFlow.Api", "src\PayFlow.
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "PayFlow.Domain.Tests", "tests\PayFlow.Domain.Tests\PayFlow.Domain.Tests.csproj", "{A5555555-5555-4555-8555-555555555555}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "PayFlow.Api.Tests", "tests\PayFlow.Api.Tests\PayFlow.Api.Tests.csproj", "{2E3244DB-6175-4F88-90E3-EF1C0814890B}"
+EndProject
 Global
 GlobalSection(SolutionConfigurationPlatforms) = preSolution
  Debug|Any CPU = Debug|Any CPU
@@ -38,5 +40,9 @@ GlobalSection(ProjectConfigurationPlatforms) = postSolution
  {A5555555-5555-4555-8555-555555555555}.Debug|Any CPU.Build.0 = Debug|Any CPU
  {A5555555-5555-4555-8555-555555555555}.Release|Any CPU.ActiveCfg = Release|Any CPU
  {A5555555-5555-4555-8555-555555555555}.Release|Any CPU.Build.0 = Release|Any CPU
+ {2E3244DB-6175-4F88-90E3-EF1C0814890B}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+ {2E3244DB-6175-4F88-90E3-EF1C0814890B}.Debug|Any CPU.Build.0 = Debug|Any CPU
+ {2E3244DB-6175-4F88-90E3-EF1C0814890B}.Release|Any CPU.ActiveCfg = Release|Any CPU
+ {2E3244DB-6175-4F88-90E3-EF1C0814890B}.Release|Any CPU.Build.0 = Release|Any CPU
 EndGlobalSection
 EndGlobal

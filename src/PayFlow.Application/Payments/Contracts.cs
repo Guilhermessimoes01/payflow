@@ -16,6 +16,7 @@ public sealed record CreatePaymentRequest
     public required decimal Amount { get; init; }
 
     [Required]
+    [EnumDataType(typeof(PaymentMethod))]
     public required PaymentMethod Method { get; init; }
 
     [Required, StringLength(250, MinimumLength = 2)]
@@ -25,7 +26,7 @@ public sealed record CreatePaymentRequest
 public sealed record PaymentResponse(
     Guid Id, string Reference, decimal Amount, string Currency, string Method,
     string Status, string? GatewayPaymentId, string? PixCode, string? FailureReason,
-    DateTimeOffset CreatedAt, DateTimeOffset UpdatedAt);
+    DateTimeOffset CreatedAt, DateTimeOffset UpdatedAt, bool Simulated);
 
 public sealed record PaymentListResponse(IReadOnlyCollection<PaymentResponse> Items, int TotalCount);
 
