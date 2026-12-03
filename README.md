@@ -176,8 +176,16 @@ Execute a suíte completa:
 dotnet test PayFlow.sln
 ```
 
-Os testes cobrem regras de domínio, status e simulação, falhas e timeout do gateway, validação dos endpoints, filtros e paginação.
+Os testes cobrem criação válida, rejeição de valores inválidos e atualização do status a partir da resposta do gateway. Antes da entrega, também valide manualmente os cenários de integração no Swagger com um token de staging válido. Recomenda-se acrescentar testes de integração para o fluxo HTTP e falhas do gateway.
 
-## Uso de inteligência artificial
+## Uso de IA
 
-Ferramentas de IA foram usadas como apoio à implementação, revisão e documentação. As alterações foram revisadas e validadas com build e testes automatizados; o fluxo de integração também foi testado no ambiente staging do gateway.
+A IA foi utilizada como apoio à estruturação inicial do projeto, geração de código boilerplate, revisão da arquitetura e elaboração da documentação. O código deve ser revisado, executado e validado pelo candidato antes da entrega. O candidato deve compreender e conseguir explicar as decisões e os fluxos implementados.
+
+## Próximos aprimoramentos recomendados
+
+- Adicionar testes automatizados (domínio, serviço e integração HTTP).
+- Implementar idempotência no endpoint de criação.
+- Adicionar logs estruturados e correlation ID.
+- Criar migrations EF Core e substituir `EnsureCreated` no fluxo final.
+- Validar o status informado nos filtros e padronizar respostas de erro.
