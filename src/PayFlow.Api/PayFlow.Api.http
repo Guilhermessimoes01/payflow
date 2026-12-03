@@ -1,0 +1,34 @@
+@baseUrl = http://localhost:5000
+
+### Create a Pix payment
+POST {{baseUrl}}/api/payments
+Content-Type: application/json
+
+{
+  "customerName": "Maria Silva",
+  "customerEmail": "maria@example.com",
+  "amount": 149.90,
+  "method": "Pix",
+  "description": "Compra de produto digital"
+}
+
+### Create a payment with an invalid amount
+POST {{baseUrl}}/api/payments
+Content-Type: application/json
+
+{
+  "customerName": "Maria Silva",
+  "customerEmail": "maria@example.com",
+  "amount": 0,
+  "method": "Pix",
+  "description": "Pagamento invalido"
+}
+
+### List payments
+GET {{baseUrl}}/api/payments?page=1&pageSize=20&status=Pending
+
+### Get a payment by ID
+GET {{baseUrl}}/api/payments/00000000-0000-0000-0000-000000000000
+
+### Get a payment by reference
+GET {{baseUrl}}/api/payments/reference/PF-DEMO
