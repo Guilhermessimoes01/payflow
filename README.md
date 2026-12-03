@@ -38,17 +38,25 @@ O controller não contém regras de negócio. O fluxo de criação é orquestrad
 2. Configure `JUNTOSSEFAZ_TOKEN` no ambiente em que a API será executada. A aplicação lê `JuntosSeFaz:Token`, que pode ser sobrescrito pela variável `JuntosSeFaz__Token` (ou configure `JuntosSeFaz__Token` diretamente).
 3. Ajuste `ConnectionStrings__DefaultConnection` se necessário.
 
-PowerShell:
+Windows, PowerShell:
 
 ```powershell
 $env:JuntosSeFaz__Token = "SEU_TOKEN_STAGING"
 ```
 
-No Linux/macOS:
+Windows, Prompt de Comando:
+
+```bat
+set JuntosSeFaz__Token=SEU_TOKEN_STAGING
+```
+
+Linux/macOS:
 
 ```bash
 export JuntosSeFaz__Token="SEU_TOKEN_STAGING"
 ```
+
+A variável pertence ao ambiente do processo. Nenhum token deve ser salvo em `appsettings.json`, no repositório ou no código-fonte.
 
 Não commite tokens ou credenciais.
 
