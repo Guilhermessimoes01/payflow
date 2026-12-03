@@ -177,3 +177,18 @@ dotnet test PayFlow.sln
 ```
 
 Os testes cobrem criação válida, rejeição de valores inválidos e atualização do status a partir da resposta do gateway. Antes da entrega, também valide manualmente os cenários de integração no Swagger com um token de staging válido. Recomenda-se acrescentar testes de integração para o fluxo HTTP e falhas do gateway.
+
+
+## Utilização de Inteligência Artificial
+
+Durante o desenvolvimento deste projeto, utilizei ferramentas de inteligência artificial como apoio:
+
+ChatGPT: apoio na interpretação dos requisitos do desafio, planejamento da estrutura da aplicação, discussão de decisões arquiteturais, análise de possíveis soluções, identificação de problemas e elaboração da documentação.
+
+GitHub Copilot: sugestões de código e auxílio durante a implementação e ajustes de componentes da aplicação.
+
+O auxílio dessas ferramentas foi utilizado em diferentes etapas do desenvolvimento, incluindo a estruturação da API, integração com o gateway de pagamentos, validações, tratamento de erros, persistência e testes automatizados.
+
+As sugestões geradas foram analisadas e adaptadas ao contexto do projeto, em vez de serem consideradas automaticamente corretas. A implementação foi revisada e ajustada ao longo do desenvolvimento.
+
+A responsabilidade pelas decisões técnicas, pelo resultado final e pela compreensão do código é minha. Estou preparado para explicar as escolhas realizadas e os principais fluxos da aplicação.
